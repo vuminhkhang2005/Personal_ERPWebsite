@@ -1,0 +1,70 @@
+@model WebERP.Models.Customer
+@{
+    ViewData["Title"] = "Add New Customer";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-4" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
+                    <h2 class="fw-bold" style="background: -webkit-linear-gradient(45deg, #0d6efd, #0dcaf0); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        <i class="bi bi-person-plus-fill me-2"></i>@ViewData["Title"]
+                    </h2>
+                    <p class="text-muted">Enter details for the new customer</p>
+                </div>
+                <div class="card-body p-4">
+                    @if (ViewBag.ErrorMessage != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Error!</strong> @ViewBag.ErrorMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+                    <form asp-action="Create" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-secondary">Customer ID</label>
+                            <input type="number" name="customerId" class="form-control form-control-lg bg-light border-0 shadow-sm rounded-3" placeholder="E.g., 101" required />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-secondary">Full Name</label>
+                            <input type="text" name="customerName" class="form-control form-control-lg bg-light border-0 shadow-sm rounded-3" placeholder="Enter customer name" required />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold text-secondary">City</label>
+                                <input type="text" name="city" class="form-control form-control-lg bg-light border-0 shadow-sm rounded-3" placeholder="E.g., New York" required />
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-semibold text-secondary">Customer Type</label>
+                                <select name="customerType" class="form-select form-select-lg bg-light border-0 shadow-sm rounded-3" required>
+                                    <option value="" disabled selected>Select type...</option>
+                                    <option value="VIP">VIP</option>
+                                    <option value="Regular">Regular</option>
+                                    <option value="Wholesale">Wholesale</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a asp-action="Index" class="btn btn-light btn-lg rounded-pill px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5" style="background: linear-gradient(45deg, #0d6efd, #0dcaf0); border: none;">
+                                <i class="bi bi-check-circle-fill me-2"></i>Save Details
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    body { background-color: #f0f4f8; }
+    .form-control:focus, .form-select:focus {
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+        background-color: #fff !important;
+    }
+</style>

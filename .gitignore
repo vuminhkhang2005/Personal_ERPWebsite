@@ -1,0 +1,27 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build outputs
+bin/
+obj/
+publish/
+
+# Dependencies
+node_modules/
+
+# Environment / Private
+.agents/
+.gemini/
+appsettings.Development.json
+
+# Logs
+*.log

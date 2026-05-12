@@ -116,6 +116,79 @@ namespace WebERP.Data
             }
         }
 
+        public int SaveFullOrder(int orderId, int customerId, string status, System.Text.Json.Nodes.JsonArray details)
+        {
+            using (var conn = db.GetConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        int finalOrderId = orderId;
+                        if (orderId == 0)
+                        {
+                            var cmd = new SqlCommand("sp_insert_sales_order", conn, tx);
+                            cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                            cmd.Parameters.AddWithValue("@customerid", customerId);
+                            cmd.Parameters.AddWithValue("@orderdate", DateTime.Now);
+                            cmd.Parameters.AddWithValue("@status", status);
+                            using (var reader = cmd.ExecuteReader())
+                            {
+                                if (reader.Read()) finalOrderId = Convert.ToInt32(reader["neworderid"]);
+                            }
+                        }
+                        else
+                        {
+                            var cmd1 = new SqlCommand("sp_update_sales_order_status", conn, tx);
+                            cmd1.CommandType = System.Data.CommandType.StoredProcedure;
+                            cmd1.Parameters.AddWithValue("@orderid", orderId);
+                            cmd1.Parameters.AddWithValue("@status", status);
+                            cmd1.ExecuteNonQuery();
+
+                            var cmd2 = new SqlCommand("UPDATE SalesOrders SET CustomerId = @customerid WHERE OrderId = @orderid", conn, tx);
+                            cmd2.Parameters.AddWithValue("@orderid", orderId);
+                            cmd2.Parameters.AddWithValue("@customerid", customerId);
+                            cmd2.ExecuteNonQuery();
+
+                            var cmd3 = new SqlCommand("DELETE FROM OrderDetails WHERE OrderId = @orderid", conn, tx);
+                            cmd3.Parameters.AddWithValue("@orderid", orderId);
+                            cmd3.ExecuteNonQuery();
+                        }
+
+                        if (details != null)
+                        {
+                            foreach (var itemNode in details)
+                            {
+                                var item = itemNode.AsObject();
+                                int prodId = (int)item["productId"];
+                                int qty = (int)item["quantity"];
+
+                                var cmdD = new SqlCommand("sp_insert_order_detail", conn, tx);
+                                cmdD.CommandType = System.Data.CommandType.StoredProcedure;
+                                cmdD.Parameters.AddWithValue("@orderid", finalOrderId);
+                                cmdD.Parameters.AddWithValue("@productid", prodId);
+                                cmdD.Parameters.AddWithValue("@quantity", qty);
+                                cmdD.ExecuteNonQuery();
+                            }
+                        }
+
+                        var cmdTotal = new SqlCommand("UPDATE SalesOrders SET TotalAmount = ISNULL((SELECT SUM(Quantity * UnitPrice) FROM OrderDetails WHERE OrderDetails.OrderId = SalesOrders.OrderId), 0) WHERE OrderId = @orderid", conn, tx);
+                        cmdTotal.Parameters.AddWithValue("@orderid", finalOrderId);
+                        cmdTotal.ExecuteNonQuery();
+
+                        tx.Commit();
+                        return finalOrderId;
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
         public List<object> GetAllCustomersForDropdown()
         {
             var list = new List<object>();

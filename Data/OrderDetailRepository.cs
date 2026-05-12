@@ -93,8 +93,8 @@ namespace WebERP.Data
             using (var conn = db.GetConnection())
             {
                 conn.Open();
-                var cmd = new SqlCommand("sp_get_products_for_dropdown", conn);
-                cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                // Dùng Raw SQL để gọi trực tiếp Function fn_get_stock_qty
+                var cmd = new SqlCommand("SELECT ProductId, ProductName, UnitPrice, dbo.fn_get_stock_qty(ProductId) AS StockQty FROM Products ORDER BY ProductName", conn);
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -102,8 +102,9 @@ namespace WebERP.Data
                         list.Add(new
                         {
                             value = Convert.ToInt32(reader["ProductId"]),
-                            label = $"[{reader["ProductId"]}] {reader["ProductName"]} - ${Convert.ToDecimal(reader["UnitPrice"])}",
-                            unitPrice = Convert.ToDecimal(reader["UnitPrice"])
+                            label = $"[{reader["ProductId"]}] {reader["ProductName"]} - ${Convert.ToDecimal(reader["UnitPrice"])} (Stock: {reader["StockQty"]})",
+                            unitPrice = Convert.ToDecimal(reader["UnitPrice"]),
+                            stockQty = Convert.ToInt32(reader["StockQty"])
                         });
                     }
                 }

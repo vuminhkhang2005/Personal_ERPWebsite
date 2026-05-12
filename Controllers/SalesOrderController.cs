@@ -41,6 +41,26 @@ namespace WebERP.Controllers
         }
 
         [HttpPost]
+        public IActionResult SaveFullOrder([FromBody] System.Text.Json.Nodes.JsonObject payload)
+        {
+            try
+            {
+                int orderId = (int)payload["orderId"];
+                int customerId = (int)payload["customerId"];
+                string status = (string)payload["status"];
+                var details = payload["details"].AsArray();
+
+                int finalOrderId = repo.SaveFullOrder(orderId, customerId, status, details);
+                
+                return Ok(new { success = true, orderId = finalOrderId });
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpPost]
         public IActionResult Edit(int orderId, int customerId, string status)
         {
             try

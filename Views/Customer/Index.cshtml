@@ -78,7 +78,7 @@
                 return { search: document.getElementById("global-search").value.trim() };
             },
             layout: "fitColumns",
-            responsiveLayout: "collapse",
+            resizableColumnFit: true,
             pagination: true, // Bật phân trang (Chuẩn Tabulator 5)
             paginationMode: "remote", // Chế độ phân trang Server-side (Chuẩn Tabulator 5)
             paginationSize: 10,
@@ -86,11 +86,12 @@
             theme: "bootstrap5",
             columns: [
                 { title: "ID <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", field: "customerId", width: 110, editor: "input", editable: function(cell){ return cell.getRow().getData().isNew === true; }, headerSort: false },
-                { title: "Full Name <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", field: "customerName", editor: "input", headerSort: false },
-                { title: "City <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", field: "city", editor: "input", headerSort: false },
+                { title: "Full Name <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", field: "customerName", minWidth: 200, editor: "input", headerSort: false },
+                { title: "City <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", field: "city", minWidth: 150, editor: "input", headerSort: false },
                 { 
                     title: "Type <i class='bi bi-pencil ms-1 text-primary' style='font-size:0.8rem'></i>", 
                     field: "customerType", 
+                    minWidth: 150,
                     editor: "list", 
                     editorParams: { values: { "VIP": "VIP", "Regular": "Regular", "Wholesale": "Wholesale" } },
                     headerSort: false
@@ -100,7 +101,8 @@
                     formatter: actionFormatter, 
                     headerSort: false, 
                     width: 180, 
-                    hozAlign: "center" 
+                    hozAlign: "center",
+                    frozen: true
                 }
             ]
         });
@@ -142,6 +144,12 @@
                 }).catch(err => {
                     showNotification("Connection error!", "danger");
                 });
+            }
+
+            // Hủy dòng mới
+            if(e.target.closest('.cancel-new-btn')) {
+                row.delete();
+                return;
             }
 
             // Xử lý Xóa dòng bằng AJAX

@@ -6,67 +6,106 @@
 <script type="text/javascript" src="https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js"></script>
 
 <div class="container-fluid mt-5 px-4">
-    <!-- Toast Container -->
     <div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="fw-bold" style="background: -webkit-linear-gradient(45deg, #198754, #20c997); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
             <i class="bi bi-cart-check-fill me-2"></i>@ViewData["Title"]
         </h1>
-        <button type="button" id="add-row-btn" class="btn btn-success rounded-pill shadow-sm px-4 py-2" style="background: linear-gradient(45deg, #198754, #20c997); border: none;">
-            <i class="bi bi-plus-circle-fill me-1"></i> Create Order
-        </button>
     </div>
 
-    <!-- Thanh tìm kiếm Real-time -->
-    <div class="row mb-4">
-        <div class="col-md-6 col-lg-4">
-            <div class="input-group shadow-sm rounded-pill overflow-hidden">
-                <span class="input-group-text bg-white border-0 text-success px-3">
-                    <i class="bi bi-search"></i>
-                </span>
-                <input type="text" id="global-search" class="form-control border-0 bg-white shadow-none" placeholder="Search orders, customers, status...">
-                <button type="button" id="clear-search" class="btn btn-light border-0">
-                    <i class="bi bi-x-circle-fill text-secondary"></i>
+    <!-- MAIN LIST SECTION -->
+    <div id="main-list-section">
+        <div class="row mb-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="input-group shadow-sm rounded-pill overflow-hidden">
+                    <span class="input-group-text bg-white border-0 text-success px-3"><i class="bi bi-search"></i></span>
+                    <input type="text" id="global-search" class="form-control border-0 bg-white shadow-none" placeholder="Search orders...">
+                    <button type="button" id="clear-search" class="btn btn-light border-0"><i class="bi bi-x-circle-fill text-secondary"></i></button>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-8 text-end">
+                <button type="button" id="add-row-btn" class="btn btn-success rounded-pill shadow-sm px-4 py-2" style="background: linear-gradient(45deg, #198754, #20c997); border: none;">
+                    <i class="bi bi-plus-circle-fill me-1"></i> Create Order
                 </button>
+            </div>
+        </div>
+
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
+            <div class="card-body p-0">
+                <div id="sales-order-table" class="w-100"></div>
             </div>
         </div>
     </div>
 
-    <div class="card shadow-lg border-0 rounded-4 overflow-hidden" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
-        <div class="card-body p-0">
-            <!-- This div will hold the Tabulator table -->
-            <div id="sales-order-table" class="w-100"></div>
+    <!-- EDIT ORDER SECTION (MASTER-DETAIL FORM) -->
+    <div id="edit-order-section" class="d-none">
+        
+        <!-- MASTER FORM -->
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
+            <div class="card-header text-white d-flex justify-content-between align-items-center p-3" style="background: linear-gradient(45deg, #0d6efd, #0dcaf0);">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Order <span id="edit-order-title"></span></h5>
+                <div>
+                    <button type="button" id="btn-cancel" class="btn btn-sm btn-light text-secondary rounded-pill fw-bold px-3 me-2">Cancel</button>
+                    <button type="button" id="btn-save" class="btn btn-sm btn-primary rounded-pill fw-bold px-3 border-white">Apply Changes</button>
+                </div>
+            </div>
+            <div class="card-body bg-light p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-secondary">Customer</label>
+                        <select id="edit-customer" class="form-select shadow-sm"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-secondary">Status</label>
+                        <select id="edit-status" class="form-select shadow-sm">
+                            <option value="Pending">Pending</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Rejected">Rejected</option>
+                            <option value="Backorder">Backorder</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-secondary">Order Date</label>
+                        <input type="text" id="edit-date" class="form-control shadow-sm" readonly placeholder="Auto-generated">
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
-</div>
 
-<!-- Modal hiển thị Order Details -->
-<div class="modal fade" id="orderDetailModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg rounded-4">
-      <div class="modal-header text-white" style="background: linear-gradient(45deg, #198754, #20c997);">
-        <h5 class="modal-title fw-bold"><i class="bi bi-list-columns-reverse me-2"></i>Order Details <span id="modal-order-title"></span></h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body bg-light p-4">
-        <button type="button" id="add-detail-btn" class="btn btn-outline-success mb-3 rounded-pill fw-bold">
-            <i class="bi bi-plus-lg"></i> Add Product
-        </button>
-        <div id="order-detail-table" class="w-100 bg-white border rounded-3 shadow-sm"></div>
-      </div>
+        <!-- DETAIL GRID -->
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);">
+            <div class="card-header text-white d-flex justify-content-between align-items-center p-3" style="background: linear-gradient(45deg, #198754, #20c997);">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-list-columns-reverse me-2"></i>Order Details</h5>
+                <button type="button" id="add-detail-btn" class="btn btn-sm btn-light text-success rounded-pill fw-bold px-3">
+                    <i class="bi bi-plus-lg"></i> Add Row
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div id="order-detail-table" class="w-100 bg-white"></div>
+            </div>
+        </div>
+
     </div>
-  </div>
+
 </div>
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         
-        // Danh sách khách hàng (Dùng để hiển thị dạng Dropdown lúc thêm/sửa Order)
-        // Mình Serialize từ ViewBag sang mảng JS
         var customersList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Customers));
+        var productsList = [];
+        fetch('/OrderDetail/GetProducts').then(res => res.json()).then(data => productsList = data);
 
-        // Hàm hiển thị thông báo Toast
+        // Populate customer dropdown in the form
+        var customerSelect = document.getElementById('edit-customer');
+        customersList.forEach(c => {
+            var opt = document.createElement('option');
+            opt.value = c.value;
+            opt.innerHTML = c.label;
+            customerSelect.appendChild(opt);
+        });
+
         function showNotification(message, type = "success") {
             var toastContainer = document.getElementById("toast-container");
             var bgClass = type === "success" ? "bg-success" : "bg-danger";
@@ -83,361 +122,268 @@
                 </div>
             `;
             toastContainer.insertAdjacentHTML("beforeend", toastHtml);
-            
-            var newToast = toastContainer.lastElementChild;
-            setTimeout(() => { if(newToast) newToast.remove(); }, 3000);
+            setTimeout(() => { if(toastContainer.lastElementChild) toastContainer.lastElementChild.remove(); }, 3000);
         }
 
-        // Custom formatter cho Action column (Gim cố định ở bên phải)
-        var actionFormatter = function(cell, formatterParams, onRendered){
-            var rowData = cell.getRow().getData();
-            
-            // Nếu là dòng đang thêm mới
-            if(rowData.isNew) {
-                return `
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-success shadow-sm save-new-btn" title="Save Order">
-                        <i class="bi bi-check-lg fw-bold me-1"></i> Save
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary shadow-sm cancel-new-btn" title="Cancel">
-                        <i class="bi bi-x-lg me-1"></i> Cancel
-                    </button>
-                </div>
-                `;
-            }
-
-            // Dòng cũ: có nút xóa, và có nút xem chi tiết bật Modal
-            return `
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-info shadow-sm view-detail-btn" title="View Details">
-                        <i class="bi bi-list-ul me-1"></i> Details
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-danger shadow-sm delete-btn" title="Delete">
-                        <i class="bi bi-trash3-fill me-1"></i> Delete
-                    </button>
-                </div>
-            `;
-        };
-
-        // Khởi tạo bảng
         var table = new Tabulator("#sales-order-table", {
             ajaxURL: "/SalesOrder/GetData",
             ajaxParams: function(){
                 return { search: document.getElementById("global-search").value.trim() };
             },
-            // FIT DATA: Các cột tự động fit với nội dung. Nếu vượt quá màn hình sẽ có thanh cuộn ngang
-            layout: "fitData", 
+            layout: "fitColumns", 
             pagination: true,
             paginationMode: "remote",
             paginationSize: 10,
-            paginationSizeSelector: [10, 20, 50, 100],
             theme: "bootstrap5",
             columns: [
-                { title: "Order ID", field: "orderId", width: 100, headerSort: false },
-                
-                // Cột Khách hàng: Dùng List Dropdown lấy từ ViewBag
+                { title: "Order ID", field: "orderId", width: 100 },
                 { 
-                    title: "Customer <i class='bi bi-pencil ms-1 text-success' style='font-size:0.8rem'></i>", 
-                    field: "customerId", 
-                    width: 250,
-                    editor: "list", 
-                    editorParams: { 
-                        values: customersList, 
-                        clearable: true 
-                    },
+                    title: "Customer", field: "customerId", minWidth: 250,
                     formatter: function(cell) {
-                        // Hiển thị tên khách thay vì ID
                         var val = cell.getValue();
                         var row = cell.getRow().getData();
-                        if (row.isNew) {
-                            var matched = customersList.find(c => c.value == val);
-                            return matched ? matched.label : "--- Select Customer ---";
-                        }
-                        // Dòng cũ thì server đã có sẵn customerName để show cho đẹp
                         return `<b>[${val}]</b> ${row.customerName || ""}`;
-                    },
-                    headerSort: false 
+                    }
                 },
-                
-                // Cột Date: Readonly đối với sửa, chỉ sinh ra tự động
-                { title: "Order Date", field: "orderDate", width: 180, headerSort: false },
-                
-                // Cột Status: Dùng Dropdown
+                { title: "Order Date", field: "orderDate", width: 180 },
                 { 
-                    title: "Status <i class='bi bi-pencil ms-1 text-success' style='font-size:0.8rem'></i>", 
-                    field: "status", 
-                    width: 150,
-                    editor: "list", 
-                    editorParams: { values: { "Pending": "Pending", "Completed": "Completed", "Rejected": "Rejected", "Backorder": "Backorder" } },
+                    title: "Status", field: "status", width: 150,
                     formatter: function(cell){
                         var val = cell.getValue();
                         var color = val == "Completed" ? "success" : (val == "Rejected" ? "danger" : "warning");
                         return `<span class="badge bg-${color}">${val}</span>`;
-                    },
-                    headerSort: false
+                    }
                 },
-                
-                // Cột Total: Tiền nong (Readonly vì do OrderDetail quyết định)
-                { 
-                    title: "Total Amount", 
-                    field: "totalAmount", 
-                    width: 150,
-                    formatter: "money", 
-                    formatterParams: { symbol: "$", precision: 2 },
-                    headerSort: false 
-                },
-
-                // CỘT ACTIONS: Nằm cuối cùng và FROZEN (Cố định không bị trôi khi cuộn ngang)
+                { title: "Total Amount", field: "totalAmount", width: 150, formatter: "money", formatterParams: { symbol: "$" } },
                 { 
                     title: "Actions", 
-                    formatter: actionFormatter, 
-                    headerSort: false, 
-                    width: 180, 
-                    hozAlign: "center",
-                    frozen: true // <--- Lệnh cố định cột của Tabulator
+                    formatter: function() {
+                        return `<button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash3-fill"></i></button>`;
+                    }, 
+                    width: 100, hozAlign: "center", headerSort: false, frozen: true
                 }
             ]
         });
 
-        // 1. Nút thêm dòng mới
-        document.getElementById("add-row-btn").addEventListener("click", function(){
-            // Thêm dòng lên trên cùng
-            table.addRow({ orderId: "Auto", customerId: "", customerName: "", orderDate: "Now", status: "Pending", totalAmount: 0, isNew: true}, true);
-        });
-
-        // 2. Click vào các nút trong bảng (Xóa, Save, Hủy)
         table.on("cellClick", function(e, cell){
-            var row = cell.getRow();
-            var data = row.getData();
-
-            // Lưu dòng mới
-            if(e.target.closest('.save-new-btn')) {
-                if(!data.customerId || !data.status) {
-                    showNotification("Please select a Customer and Status!", "danger");
-                    return;
-                }
-
-                var formData = new FormData();
-                formData.append("customerId", data.customerId);
-                formData.append("status", data.status);
-
-                fetch('/SalesOrder/Create', {
-                    method: 'POST',
-                    body: formData
-                }).then(response => {
-                    if(response.ok) { 
-                        showNotification("Order created successfully!");
-                        table.setPage(table.getPage());
-                    } else {
-                        showNotification("Error creating order.", "danger");
-                    }
-                }).catch(err => showNotification("Connection error!", "danger"));
-            }
-
-            // Hủy thêm mới đơn hàng
-            if(e.target.closest('.cancel-new-btn')) {
-                row.delete();
-            }
-
-            // Xem chi tiết
-            if(e.target.closest('.view-detail-btn')) {
-                openDetailModal(data.orderId, data.customerName);
-            }
-
-            // Xóa dòng cũ
             if(e.target.closest('.delete-btn')) {
-                if(confirm('Are you sure you want to delete this order? ALL ITS DETAILS WILL BE DELETED TOO!')) {
-                    var formData = new FormData();
-                    formData.append("id", data.orderId);
-
-                    fetch('/SalesOrder/Delete', {
-                        method: 'POST',
-                        body: formData
-                    }).then(response => {
+                if(confirm('Delete this order and all its details?')) {
+                    var data = cell.getRow().getData();
+                    var fd = new FormData();
+                    fd.append("id", data.orderId);
+                    fetch('/SalesOrder/Delete', { method: 'POST', body: fd }).then(() => {
                         showNotification("Order deleted!");
                         table.setPage(table.getPage());
-                    }).catch(err => showNotification("Error deleting order!", "danger"));
+                    });
                 }
             }
         });
 
-        // 3. Tự động lưu khi sửa dữ liệu trực tiếp trên bảng (Dòng đã tồn tại)
-        table.on("cellEdited", function(cell){
-            var rowData = cell.getRow().getData();
-            if (rowData.isNew) return; 
+        // Toggle Views
+        var mainSection = document.getElementById('main-list-section');
+        var editSection = document.getElementById('edit-order-section');
+        
+        var detailTable = null;
+        var currentOrderId = 0;
 
-            var formData = new FormData();
-            formData.append("orderId", rowData.orderId);
-            formData.append("customerId", rowData.customerId);
-            formData.append("status", rowData.status);
+        function openEditor(orderData) {
+            mainSection.classList.add('d-none');
+            editSection.classList.remove('d-none');
+            
+            if (!orderData) {
+                // Create Mode
+                currentOrderId = 0;
+                document.getElementById('edit-order-title').innerText = "(New)";
+                document.getElementById('edit-customer').value = customersList.length > 0 ? customersList[0].value : "";
+                document.getElementById('edit-status').value = "Pending";
+                document.getElementById('edit-date').value = "Auto-generated upon save";
+                initDetailTable(0);
+            } else {
+                // Edit Mode
+                currentOrderId = orderData.orderId;
+                document.getElementById('edit-order-title').innerText = `#${orderData.orderId}`;
+                document.getElementById('edit-customer').value = orderData.customerId;
+                document.getElementById('edit-status').value = orderData.status;
+                document.getElementById('edit-date').value = orderData.orderDate;
+                initDetailTable(orderData.orderId);
+            }
+        }
 
-            fetch('/SalesOrder/Edit', {
-                method: 'POST',
-                body: formData
-            }).then(response => {
-                if(response.ok){
-                    cell.getRow().getElement().style.backgroundColor = "#d1e7dd"; 
-                    setTimeout(() => { cell.getRow().getElement().style.backgroundColor = ""; }, 1000);
-                    showNotification(`Order #${rowData.orderId} updated!`);
-                    // Load lại để update CustomerName nếu User chọn CustomerId mới
-                    if(cell.getField() === "customerId") {
-                        table.setPage(table.getPage());
+        function initDetailTable(orderId) {
+            if(detailTable != null) {
+                detailTable.setData(orderId == 0 ? [] : `/OrderDetail/GetData?orderId=${orderId}`);
+                return;
+            }
+
+            detailTable = new Tabulator("#order-detail-table", {
+                ajaxURL: orderId == 0 ? "" : `/OrderDetail/GetData?orderId=${orderId}`,
+                data: orderId == 0 ? [] : null,
+                layout: "fitColumns", 
+                columns: [
+                    { 
+                        title: "Product <i class='bi bi-pencil ms-1 text-success'></i>", field: "productId", minWidth: 250,
+                        editor: "list", editorParams: { values: productsList, clearable: true },
+                        formatter: function(cell) {
+                            var val = cell.getValue();
+                            if(!val) return "--- Select Product ---";
+                            var matched = productsList.find(c => c.value == val);
+                            return matched ? `<b>[${val}]</b> ${matched.label.split('] ')[1].split(' - ')[0]}` : val;
+                        }
+                    },
+                    { 
+                        title: "Stock Quantity", field: "stockQty", minWidth: 100, headerSort: false,
+                        mutator: function(value, data) {
+                            if(!data.productId) return 0;
+                            var prod = productsList.find(c => c.value == data.productId);
+                            return prod ? prod.stockQty : 0;
+                        },
+                        formatter: function(cell) {
+                            var val = cell.getValue();
+                            var data = cell.getRow().getData();
+                            if(data.productId && data.quantity > val) {
+                                return `<span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> ${val}</span>`;
+                            }
+                            return `<span class="text-success fw-bold">${val}</span>`;
+                        }
+                    },
+                    { title: "Unit Price", field: "unitPrice", minWidth: 120, formatter: "money", formatterParams: { symbol: "$" } },
+                    { title: "Quantity <i class='bi bi-pencil ms-1 text-success'></i>", field: "quantity", minWidth: 100, editor: "number", editorParams: { min: 1 } },
+                    { title: "Total", field: "total", minWidth: 120, formatter: "money", formatterParams: { symbol: "$" } },
+                    { 
+                        title: "Remove",
+                        formatter: function() { return `<button class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash3"></i></button>`; },
+                        width: 100, hozAlign: "center", headerSort: false, frozen: true
                     }
-                } else {
-                    showNotification("Failed to update data", "danger");
+                ]
+            });
+
+            detailTable.on("cellEdited", function(cell){
+                var rowData = cell.getRow().getData();
+                if (cell.getField() === "productId") {
+                    var prod = productsList.find(c => c.value == rowData.productId);
+                    if (prod) {
+                        cell.getRow().update({ unitPrice: prod.unitPrice, stockQty: prod.stockQty, total: prod.unitPrice * rowData.quantity });
+                    }
                 }
-            }).catch(err => showNotification("Error saving data!", "danger"));
+                if (cell.getField() === "quantity") {
+                    cell.getRow().update({ total: rowData.unitPrice * rowData.quantity });
+                }
+                
+                // Kiểm tra lại toàn bộ bảng để quyết định status
+                if (checkBackorderRequirement()) {
+                    var currentStatus = document.getElementById('edit-status').value;
+                    // Nếu đang thiếu hàng, chỉ ép về Backorder nếu status hiện tại KHÔNG PHẢI là Rejected
+                    if (currentStatus !== "Rejected") {
+                        showNotification("Stock insufficient for some items! Status forced to Backorder.", "danger");
+                        document.getElementById('edit-status').value = "Backorder";
+                    }
+                }
+            });
+
+            detailTable.on("rowDeleted", function(row){
+                if (!checkBackorderRequirement()) {
+                    // Nếu sau khi xóa dòng mà không còn dòng nào thiếu hàng, 
+                    // ta có thể cho phép đổi status, nhưng không tự ý đổi về Pending 
+                    // để tránh làm phiền user. Chỉ thông báo là đã đủ hàng.
+                    showNotification("All items now have sufficient stock.", "success");
+                }
+            });
+
+            detailTable.on("cellClick", function(e, cell){
+                if(e.target.closest('.remove-row-btn')) {
+                    cell.getRow().delete();
+                }
+            });
+        }
+
+        function checkBackorderRequirement() {
+            if(!detailTable) return false;
+            var rows = detailTable.getData();
+            var needsBackorder = false;
+            rows.forEach(function(row) {
+                var prod = productsList.find(c => c.value == row.productId);
+                if (prod && row.quantity > prod.stockQty) {
+                    needsBackorder = true;
+                }
+            });
+            return needsBackorder;
+        }
+
+        // Chặn không cho user đổi status thủ công nếu đang thiếu hàng
+        document.getElementById('edit-status').addEventListener('change', function(e) {
+            // Nếu thiếu hàng, chỉ cho phép chọn Backorder hoặc Rejected
+            if (checkBackorderRequirement() && this.value !== "Backorder" && this.value !== "Rejected") {
+                showNotification("Insufficient stock! Status must be Backorder or Rejected.", "danger");
+                this.value = "Backorder";
+            }
         });
 
-        // 4. Tìm kiếm (Real-time search)
+        // ROW CLICK -> Edit Order
+        table.on("rowClick", function(e, row){
+            if(e.target.closest('button')) return;
+            openEditor(row.getData());
+        });
+
+        // Add Create Order
+        document.getElementById("add-row-btn").addEventListener("click", function(){
+            openEditor(null);
+        });
+
+        // Add Row to Details
+        document.getElementById("add-detail-btn").addEventListener("click", function(){
+            detailTable.addRow({ productId: "", quantity: 1, unitPrice: 0, total: 0 });
+        });
+
+        // Cancel
+        document.getElementById("btn-cancel").addEventListener("click", function(){
+            editSection.classList.add('d-none');
+            mainSection.classList.remove('d-none');
+        });
+
+        // Save All (Master + Details)
+        document.getElementById("btn-save").addEventListener("click", function(){
+            var custId = parseInt(document.getElementById('edit-customer').value);
+            var status = document.getElementById('edit-status').value;
+            
+            if(!custId) { showNotification("Please select a Customer", "danger"); return; }
+            
+            var detailsData = detailTable.getData().filter(x => x.productId && x.quantity > 0).map(x => ({
+                productId: parseInt(x.productId),
+                quantity: parseInt(x.quantity)
+            }));
+
+            var payload = {
+                orderId: currentOrderId,
+                customerId: custId,
+                status: status,
+                details: detailsData
+            };
+
+            fetch('/SalesOrder/SaveFullOrder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(res => {
+                showNotification("Order saved successfully!");
+                editSection.classList.add('d-none');
+                mainSection.classList.remove('d-none');
+                table.setPage(table.getPage());
+            })
+            .catch(err => showNotification("Error saving order!", "danger"));
+        });
+
         var searchInput = document.getElementById("global-search");
         var timeout = null;
         searchInput.addEventListener("keyup", function(){
             clearTimeout(timeout);
-            timeout = setTimeout(function () {
-                table.setPage(1);
-            }, 500);
+            timeout = setTimeout(() => table.setPage(1), 500);
         });
 
         document.getElementById("clear-search").addEventListener("click", function(){
             searchInput.value = "";
             table.setPage(1);
-        });
-
-        // ----------------------------------------------------
-        // PHẦN LOGIC CHO ORDER DETAILS (MODAL)
-        // ----------------------------------------------------
-        var detailTable = null;
-        var currentOrderId = 0;
-        var productsList = [];
-        
-        // Fetch product list một lần duy nhất
-        fetch('/OrderDetail/GetProducts')
-            .then(res => res.json())
-            .then(data => productsList = data);
-
-        var detailModalEl = document.getElementById('orderDetailModal');
-        var detailModal = new bootstrap.Modal(detailModalEl);
-
-        detailModalEl.addEventListener('hidden.bs.modal', function () {
-            // Khi đóng modal chi tiết, cập nhật lại bảng ngoài để thấy TotalAmount thay đổi
-            table.setPage(table.getPage());
-        });
-
-        // FIXED: Chờ Modal bung ra hoàn toàn rồi mới vẽ lại bảng để không bị lỗi độ rộng cột (bị hẹp chữ)
-        detailModalEl.addEventListener('shown.bs.modal', function () {
-            if (detailTable) {
-                detailTable.redraw();
-            }
-        });
-
-        function openDetailModal(orderId, customerName) {
-            currentOrderId = orderId;
-            document.getElementById('modal-order-title').innerText = `#${orderId} - ${customerName}`;
-            
-            if(detailTable != null) {
-                detailTable.destroy();
-            }
-
-            detailTable = new Tabulator("#order-detail-table", {
-                ajaxURL: `/OrderDetail/GetData?orderId=${orderId}`,
-                layout: "fitColumns", // Khi modal shown, nó sẽ redraw lại đúng 100%
-                columns: [
-                    { 
-                        title: "Product <i class='bi bi-pencil ms-1 text-success' style='font-size:0.8rem'></i>", 
-                        field: "productId", 
-                        editor: "list", 
-                        editorParams: { values: productsList, clearable: true },
-                        formatter: function(cell) {
-                            var val = cell.getValue();
-                            var row = cell.getRow().getData();
-                            if (row.isNew) {
-                                var matched = productsList.find(c => c.value == val);
-                                return matched ? matched.label : "--- Select Product ---";
-                            }
-                            return `<b>[${val}]</b> ${row.productName}`;
-                        }
-                    },
-                    { title: "Unit Price", field: "unitPrice", formatter: "money", formatterParams: { symbol: "$" } },
-                    { title: "Quantity <i class='bi bi-pencil ms-1 text-success' style='font-size:0.8rem'></i>", field: "quantity", editor: "number", editorParams: { min: 1 } },
-                    { title: "Total", field: "total", formatter: "money", formatterParams: { symbol: "$" } },
-                    { 
-                        title: "Actions",
-                        formatter: function(cell) {
-                            var rowData = cell.getRow().getData();
-                            if(rowData.isNew) {
-                                return `<button type="button" class="btn btn-sm btn-outline-success shadow-sm save-detail-btn"><i class="bi bi-check-lg me-1"></i> Save</button>`;
-                            }
-                            return `<button type="button" class="btn btn-sm btn-outline-danger shadow-sm delete-detail-btn"><i class="bi bi-trash3-fill me-1"></i> Delete</button>`;
-                        },
-                        width: 120,
-                        hozAlign: "center",
-                        headerSort: false
-                    }
-                ]
-            });
-
-            // Auto-save quantity (Inline edit)
-            detailTable.on("cellEdited", function(cell){
-                var rowData = cell.getRow().getData();
-                if (rowData.isNew) {
-                    if (cell.getField() === "productId") {
-                        // Tự động điền giá tiền khi chọn sản phẩm
-                        var prod = productsList.find(c => c.value == rowData.productId);
-                        if (prod) {
-                            cell.getRow().update({ unitPrice: prod.unitPrice, total: prod.unitPrice * rowData.quantity });
-                        }
-                    }
-                    if (cell.getField() === "quantity") {
-                        cell.getRow().update({ total: rowData.unitPrice * rowData.quantity });
-                    }
-                    return; 
-                }
-
-                // Nếu sửa dòng đã có (chỉ cho phép sửa Quantity)
-                if (cell.getField() === "quantity") {
-                    var formData = new FormData();
-                    formData.append("detailId", rowData.detailId);
-                    formData.append("quantity", rowData.quantity);
-
-                    fetch('/OrderDetail/Edit', { method: 'POST', body: formData })
-                        .then(res => {
-                            if(res.ok) {
-                                cell.getRow().update({ total: rowData.unitPrice * rowData.quantity });
-                            }
-                        });
-                }
-            });
-
-            // Nút Save/Delete trong dòng
-            detailTable.on("cellClick", function(e, cell){
-                var row = cell.getRow();
-                var data = row.getData();
-
-                if(e.target.closest('.save-detail-btn')) {
-                    if(!data.productId || data.quantity <= 0) return;
-                    var fd = new FormData();
-                    fd.append("orderId", currentOrderId);
-                    fd.append("productId", data.productId);
-                    fd.append("quantity", data.quantity);
-                    fetch('/OrderDetail/Create', { method: 'POST', body: fd }).then(res => detailTable.setData());
-                }
-
-                if(e.target.closest('.delete-detail-btn')) {
-                    if(confirm("Remove product?")) {
-                        var fd = new FormData();
-                        fd.append("id", data.detailId);
-                        fetch('/OrderDetail/Delete', { method: 'POST', body: fd }).then(res => detailTable.setData());
-                    }
-                }
-            });
-
-            detailModal.show();
-        }
-
-        // Add Product Row
-        document.getElementById("add-detail-btn").addEventListener("click", function(){
-            detailTable.addRow({ productId: "", productName: "", quantity: 1, unitPrice: 0, total: 0, isNew: true }, true);
         });
     });
 </script>
@@ -446,6 +392,6 @@
     body { background-color: #f0f4f8; font-family: 'Inter', sans-serif; }
     .tabulator { border: none !important; background-color: transparent !important; }
     .tabulator-header { background-color: #f8f9fa !important; color: #6c757d !important; font-weight: 600 !important; }
-    .tabulator-row { transition: background-color 0.2s ease; }
+    .tabulator-row { transition: background-color 0.2s ease, cursor 0.2s; cursor: pointer; }
     .tabulator-row:hover { background-color: #f8fbff !important; }
 </style>

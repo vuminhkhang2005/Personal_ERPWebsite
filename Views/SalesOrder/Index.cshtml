@@ -93,17 +93,43 @@
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         
-        var customersList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Customers));
+        var customersList = [];
         var productsList = [];
-        fetch('/OrderDetail/GetProducts').then(res => res.json()).then(data => productsList = data);
+        var table = null;
 
-        // Populate customer dropdown in the form
-        var customerSelect = document.getElementById('edit-customer');
-        customersList.forEach(c => {
-            var opt = document.createElement('option');
-            opt.value = c.value;
-            opt.innerHTML = c.label;
-            customerSelect.appendChild(opt);
+        // Load both dropdown lists from the API asynchronously before initializing the view
+        Promise.all([
+            fetch('https://localhost:7284/api/SalesOrder/customers-dropdown').then(res => res.json()),
+            fetch('https://localhost:7284/api/OrderDetail/products-dropdown').then(res => res.json())
+        ]).then(([customers, products]) => {
+            // Map Customer list to expected { value, label } format
+            customersList = customers.map(c => ({
+                value: c.customerId,
+                label: `[${c.customerId}] ${c.customerName}`
+            }));
+
+            // Map Product list to expected { value, label, stockQty, unitPrice } format
+            productsList = products.map(p => ({
+                value: p.productId,
+                label: `[${p.productId}] ${p.productName} - $${p.unitPrice} (Stock: ${p.stockQty})`,
+                stockQty: p.stockQty,
+                unitPrice: p.unitPrice
+            }));
+
+            // Populate customer dropdown in the form
+            var customerSelect = document.getElementById('edit-customer');
+            customerSelect.innerHTML = '';
+            customersList.forEach(c => {
+                var opt = document.createElement('option');
+                opt.value = c.value;
+                opt.innerHTML = c.label;
+                customerSelect.appendChild(opt);
+            });
+
+            // Initialize main sales order table
+            initializeMainTable();
+        }).catch(err => {
+            showNotification("Error loading master data from API!", "danger");
         });
 
         function showNotification(message, type = "success") {
@@ -125,59 +151,74 @@
             setTimeout(() => { if(toastContainer.lastElementChild) toastContainer.lastElementChild.remove(); }, 3000);
         }
 
-        var table = new Tabulator("#sales-order-table", {
-            ajaxURL: "/SalesOrder/GetData",
-            ajaxParams: function(){
-                return { search: document.getElementById("global-search").value.trim() };
-            },
-            layout: "fitColumns", 
-            pagination: true,
-            paginationMode: "remote",
-            paginationSize: 10,
-            theme: "bootstrap5",
-            columns: [
-                { title: "Order ID", field: "orderId", width: 100 },
-                { 
-                    title: "Customer", field: "customerId", minWidth: 250,
-                    formatter: function(cell) {
-                        var val = cell.getValue();
-                        var row = cell.getRow().getData();
-                        return `<b>[${val}]</b> ${row.customerName || ""}`;
-                    }
+        function initializeMainTable() {
+            table = new Tabulator("#sales-order-table", {
+                ajaxURL: "https://localhost:7284/api/SalesOrder",
+                ajaxParams: function(){
+                    return { search: document.getElementById("global-search").value.trim() };
                 },
-                { title: "Order Date", field: "orderDate", width: 180 },
-                { 
-                    title: "Status", field: "status", width: 150,
-                    formatter: function(cell){
-                        var val = cell.getValue();
-                        var color = val == "Completed" ? "success" : (val == "Rejected" ? "danger" : "warning");
-                        return `<span class="badge bg-${color}">${val}</span>`;
+                layout: "fitColumns", 
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                theme: "bootstrap5",
+                columns: [
+                    { title: "Order ID", field: "orderId", width: 100 },
+                    { 
+                        title: "Customer", field: "customerId", minWidth: 250,
+                        formatter: function(cell) {
+                            var val = cell.getValue();
+                            var row = cell.getRow().getData();
+                            var customerName = row.customer?.customerName || row.customerName || "";
+                            return `<b>[${val}]</b> ${customerName}`;
+                        }
+                    },
+                    { title: "Order Date", field: "orderDate", width: 180 },
+                    { 
+                        title: "Status", field: "status", width: 150,
+                        formatter: function(cell){
+                            var val = cell.getValue();
+                            var color = val == "Completed" ? "success" : (val == "Rejected" ? "danger" : "warning");
+                            return `<span class="badge bg-${color}">${val}</span>`;
+                        }
+                    },
+                    { title: "Total Amount", field: "totalAmount", width: 150, formatter: "money", formatterParams: { symbol: "$" } },
+                    { 
+                        title: "Actions", 
+                        formatter: function() {
+                            return `<button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash3-fill"></i></button>`;
+                        }, 
+                        width: 100, hozAlign: "center", headerSort: false, frozen: true
                     }
-                },
-                { title: "Total Amount", field: "totalAmount", width: 150, formatter: "money", formatterParams: { symbol: "$" } },
-                { 
-                    title: "Actions", 
-                    formatter: function() {
-                        return `<button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash3-fill"></i></button>`;
-                    }, 
-                    width: 100, hozAlign: "center", headerSort: false, frozen: true
-                }
-            ]
-        });
+                ]
+            });
 
-        table.on("cellClick", function(e, cell){
-            if(e.target.closest('.delete-btn')) {
-                if(confirm('Delete this order and all its details?')) {
-                    var data = cell.getRow().getData();
-                    var fd = new FormData();
-                    fd.append("id", data.orderId);
-                    fetch('/SalesOrder/Delete', { method: 'POST', body: fd }).then(() => {
-                        showNotification("Order deleted!");
-                        table.setPage(table.getPage());
-                    });
+            table.on("cellClick", function(e, cell){
+                if(e.target.closest('.delete-btn')) {
+                    if(confirm('Delete this order and all its details?')) {
+                        var data = cell.getRow().getData();
+                        fetch(`https://localhost:7284/api/SalesOrder/${data.orderId}`, { method: 'DELETE' })
+                        .then(res => {
+                            return res.json().then(result => {
+                                if (res.ok && result.success) {
+                                    showNotification("Order deleted successfully!");
+                                    table.setPage(table.getPage());
+                                } else {
+                                    showNotification("Error deleting order: " + (result.message || "Unknown error"), "danger");
+                                }
+                            });
+                        }).catch(err => {
+                            showNotification("Error deleting order!", "danger");
+                        });
+                    }
                 }
-            }
-        });
+            });
+
+            table.on("rowClick", function(e, row){
+                if(e.target.closest('button')) return;
+                openEditor(row.getData());
+            });
+        }
 
         // Toggle Views
         var mainSection = document.getElementById('main-list-section');
@@ -211,12 +252,12 @@
 
         function initDetailTable(orderId) {
             if(detailTable != null) {
-                detailTable.setData(orderId == 0 ? [] : `/OrderDetail/GetData?orderId=${orderId}`);
+                detailTable.setData(orderId == 0 ? [] : `https://localhost:7284/api/OrderDetail?orderId=${orderId}`);
                 return;
             }
 
             detailTable = new Tabulator("#order-detail-table", {
-                ajaxURL: orderId == 0 ? "" : `/OrderDetail/GetData?orderId=${orderId}`,
+                ajaxURL: orderId == 0 ? "" : `https://localhost:7284/api/OrderDetail?orderId=${orderId}`,
                 data: orderId == 0 ? [] : null,
                 layout: "fitColumns", 
                 columns: [
@@ -231,7 +272,7 @@
                         }
                     },
                     { 
-                        title: "Stock Quantity", field: "stockQty", minWidth: 100, headerSort: false,
+                        title: "Stock Quantity", field: "stockQty", width: 150, headerSort: false,
                         mutator: function(value, data) {
                             if(!data.productId) return 0;
                             var prod = productsList.find(c => c.value == data.productId);
@@ -246,11 +287,11 @@
                             return `<span class="text-success fw-bold">${val}</span>`;
                         }
                     },
-                    { title: "Unit Price", field: "unitPrice", minWidth: 120, formatter: "money", formatterParams: { symbol: "$" } },
-                    { title: "Quantity <i class='bi bi-pencil ms-1 text-success'></i>", field: "quantity", minWidth: 100, editor: "number", editorParams: { min: 1 } },
-                    { title: "Total", field: "total", minWidth: 120, formatter: "money", formatterParams: { symbol: "$" } },
+                    { title: "Unit Price", field: "unitPrice", width: 150, formatter: "money", formatterParams: { symbol: "$" } },
+                    { title: "Quantity <i class='bi bi-pencil ms-1 text-success'></i>", field: "quantity", width: 120, editor: "number", editorParams: { min: 1 } },
+                    { title: "Total", field: "total", width: 150, formatter: "money", formatterParams: { symbol: "$" }, bottomCalc: "sum", bottomCalcFormatter:"money", bottomCalcFormatterParams:{ symbol: "$" } },
                     { 
-                        title: "Remove",
+                        title: "Actions",
                         formatter: function() { return `<button class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash3"></i></button>`; },
                         width: 100, hozAlign: "center", headerSort: false, frozen: true
                     }
@@ -268,7 +309,6 @@
                 if (cell.getField() === "quantity") {
                     cell.getRow().update({ total: rowData.unitPrice * rowData.quantity });
                 }
-                
                 // Kiểm tra lại toàn bộ bảng để quyết định status
                 if (checkBackorderRequirement()) {
                     var currentStatus = document.getElementById('edit-status').value;
@@ -318,12 +358,6 @@
             }
         });
 
-        // ROW CLICK -> Edit Order
-        table.on("rowClick", function(e, row){
-            if(e.target.closest('button')) return;
-            openEditor(row.getData());
-        });
-
         // Add Create Order
         document.getElementById("add-row-btn").addEventListener("click", function(){
             openEditor(null);
@@ -359,17 +393,23 @@
                 details: detailsData
             };
 
-            fetch('/SalesOrder/SaveFullOrder', {
+            fetch('https://localhost:7284/api/SalesOrder/full-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             })
             .then(res => res.json())
             .then(res => {
-                showNotification("Order saved successfully!");
-                editSection.classList.add('d-none');
-                mainSection.classList.remove('d-none');
-                table.setPage(table.getPage());
+                if (res.success) {
+                    showNotification("Order saved successfully!");
+                    // Close editor and show main list
+                    editSection.classList.add('d-none');
+                    mainSection.classList.remove('d-none');
+                    // Reload main table
+                    table.setPage(table.getPage());
+                } else {
+                    showNotification("Error saving order: " + (res.message || "Unknown error"), "danger");
+                }
             })
             .catch(err => showNotification("Error saving order!", "danger"));
         });

@@ -1,13 +1,7 @@
-using WebERP.Data;
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<DbHelper>();
-builder.Services.AddScoped<CustomerRepository>();
-builder.Services.AddScoped<SalesOrderRepository>();
-builder.Services.AddScoped<OrderDetailRepository>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

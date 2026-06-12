@@ -1,41 +1,43 @@
 # ERP Website - Frontend README
 
-Hệ thống ERP gồm 2 repository:
+This ERP system is split across two repositories:
 
-- `WebERP`: frontend ASP.NET Core MVC/Razor.
-- `API_ERP`: backend ASP.NET Core Web API.
+- `WebERP`: ASP.NET Core MVC/Razor frontend.
+- `API_ERP`: ASP.NET Core Web API backend.
 
-Frontend mặc định chạy tại `https://localhost:7215`.
-Backend mặc định chạy tại `https://localhost:7284`.
+Default local URLs:
 
-## Chức năng frontend
+- Frontend: `https://localhost:7215`
+- Backend API: `https://localhost:7284`
 
-- Đăng nhập/đăng xuất qua API `Auth`.
-- Hiển thị menu theo role.
-- Customer Management cho `Admin` và `Employee`.
+## Frontend Features
+
+- Login and logout through the backend `Auth` API.
+- Role-aware navigation.
+- Customer Management for `Admin` and `Employee`.
 - Sales Orders:
-  - Admin/Employee xem, tạo, sửa trạng thái, sửa chi tiết đơn.
-  - Customer chỉ xem lịch sử đơn của chính mình.
+  - Admin and Employee users can view, create, edit status, and edit order details.
+  - Customer users can only view their own order history.
 - Place Order:
-  - Customer đặt hàng qua catalog sản phẩm.
-  - Customer không chọn khách hàng khác.
-  - Customer không đặt số lượng vượt tồn kho.
-  - Đơn Customer được gửi với trạng thái `Pending`.
-- Inventory Management cho `Admin` và `Employee`:
+  - Customer users place orders from the product catalog.
+  - Customer users cannot select another customer account.
+  - Customer users cannot order quantities above available stock.
+  - Customer orders are submitted with `Pending` status.
+- Inventory Management for `Admin` and `Employee`:
   - Products.
-  - Stock Movements.
+  - Stock movements.
   - Warehouses.
 
-## Công nghệ
+## Technology Stack
 
 - .NET 8
 - ASP.NET Core MVC / Razor Views
 - Bootstrap 5
 - Bootstrap Icons
-- Tabulator cho bảng dữ liệu
-- Fetch API gọi backend với `credentials: include`
+- Tabulator for data tables
+- Fetch API with `credentials: include`
 
-## Cấu trúc chính
+## Project Structure
 
 ```text
 Controllers/
@@ -59,7 +61,7 @@ wwwroot/
   lib/
 ```
 
-## Tài khoản demo
+## Demo Accounts
 
 | Role | Username | Password |
 | --- | --- | --- |
@@ -67,9 +69,9 @@ wwwroot/
 | Employee | `employee` | `employee123` |
 | Customer | `customer1` | `customer123` |
 
-## Chạy frontend
+## Run the Frontend
 
-Trước tiên cần chạy backend `API_ERP` tại `https://localhost:7284`.
+Start the `API_ERP` backend first at `https://localhost:7284`.
 
 ```bash
 dotnet restore
@@ -77,40 +79,40 @@ dotnet build
 dotnet run --launch-profile https
 ```
 
-Mở trình duyệt:
+Open the frontend in a browser:
 
 ```text
 https://localhost:7215
 ```
 
-## Chạy toàn hệ thống local
+## Run the Full System Locally
 
-1. Chạy backend:
+1. Start the backend:
 
 ```bash
 cd API_ERP
 dotnet run --launch-profile https
 ```
 
-2. Chạy frontend:
+2. Start the frontend:
 
 ```bash
 cd WebERP
 dotnet run --launch-profile https
 ```
 
-3. Đăng nhập bằng một tài khoản demo.
+3. Log in with one of the demo accounts.
 
-## Luồng đặt hàng Customer
+## Customer Order Flow
 
-Customer vào `Place Order`, chọn sản phẩm từ catalog và submit đơn hàng. UI khóa khách hàng theo user đang đăng nhập, đồng thời chặn tăng số lượng vượt tồn kho. Backend vẫn kiểm tra lại toàn bộ điều kiện để tránh payload thủ công.
+Customer users open `Place Order`, select products from the catalog, and submit the order. The UI locks the customer account to the currently logged-in user and prevents quantity increases above available stock. The backend still validates all rules again to prevent manual payload bypasses.
 
-## Luồng Inventory
+## Inventory Flow
 
-Màn `Inventory` chỉ dành cho `Admin` và `Employee`.
+The `Inventory` page is only available to `Admin` and `Employee` users.
 
-- Tạo/sửa/xóa sản phẩm khi chưa phát sinh chứng từ liên quan.
-- Tạo/sửa/xóa kho khi chưa có phát sinh stock movement.
-- Tạo phiếu `IN` để nhập kho.
-- Tạo phiếu `OUT` để xuất kho, API chặn xuất vượt tồn.
-- Phiếu xuất được tạo từ đơn hàng `Completed` bị khóa xóa thủ công để giữ lịch sử kiểm toán.
+- Create, edit, and delete products when they do not have related order details or stock movements.
+- Create, edit, and delete warehouses when they do not have stock movements.
+- Create `IN` movements to receive stock.
+- Create `OUT` movements to issue stock; the API rejects stock-out quantities above available stock.
+- Stock-out movements generated from `Completed` orders cannot be manually deleted, which preserves the audit trail.

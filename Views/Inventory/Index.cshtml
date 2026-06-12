@@ -1,0 +1,749 @@
+@{
+    ViewData["Title"] = "Inventory Management";
+}
+
+<link href="https://unpkg.com/tabulator-tables@5.5.0/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+<script type="text/javascript" src="https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js"></script>
+
+<div class="container-fluid py-4 inventory-page">
+    <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">
+                <i class="bi bi-boxes text-primary me-2"></i>Inventory Management
+            </h1>
+            <p class="text-secondary mb-0">Manage products, warehouses, and stock movement audit records.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btn-new-product" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Product
+            </button>
+            <button type="button" id="btn-new-movement" class="btn btn-success">
+                <i class="bi bi-arrow-left-right me-1"></i>Stock movement
+            </button>
+            <button type="button" id="btn-new-warehouse" class="btn btn-outline-primary">
+                <i class="bi bi-building-add me-1"></i>Warehouse
+            </button>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" id="inventory-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="products-tab" data-bs-toggle="tab" data-bs-target="#products-pane" type="button" role="tab">
+                <i class="bi bi-box-seam me-1"></i>Products
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="movements-tab" data-bs-toggle="tab" data-bs-target="#movements-pane" type="button" role="tab">
+                <i class="bi bi-arrow-down-up me-1"></i>Stock movements
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="warehouses-tab" data-bs-toggle="tab" data-bs-target="#warehouses-pane" type="button" role="tab">
+                <i class="bi bi-buildings me-1"></i>Warehouses
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <section class="tab-pane fade show active" id="products-pane" role="tabpanel" aria-labelledby="products-tab">
+            <div class="table-shell border rounded-3 bg-white shadow-sm">
+                <div class="p-3 border-bottom d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Products and stock</h2>
+                        <p class="text-secondary small mb-0">Stock quantity is calculated from stock movements.</p>
+                    </div>
+                    <div class="input-group table-search">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="product-search" class="form-control" placeholder="Search products">
+                        <button type="button" id="clear-product-search" class="btn btn-outline-secondary" aria-label="Clear product search">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="products-table"></div>
+            </div>
+        </section>
+
+        <section class="tab-pane fade" id="movements-pane" role="tabpanel" aria-labelledby="movements-tab">
+            <div class="table-shell border rounded-3 bg-white shadow-sm">
+                <div class="p-3 border-bottom d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Stock movements</h2>
+                        <p class="text-secondary small mb-0">Manual movements are editable by deletion; order movements are locked for audit.</p>
+                    </div>
+                    <div class="input-group table-search">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="movement-search" class="form-control" placeholder="Search movements">
+                        <button type="button" id="clear-movement-search" class="btn btn-outline-secondary" aria-label="Clear movement search">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="movements-table"></div>
+            </div>
+        </section>
+
+        <section class="tab-pane fade" id="warehouses-pane" role="tabpanel" aria-labelledby="warehouses-tab">
+            <div class="table-shell border rounded-3 bg-white shadow-sm">
+                <div class="p-3 border-bottom d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Warehouses</h2>
+                        <p class="text-secondary small mb-0">Warehouse records used by stock movements.</p>
+                    </div>
+                    <div class="input-group table-search">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="warehouse-search" class="form-control" placeholder="Search warehouses">
+                        <button type="button" id="clear-warehouse-search" class="btn btn-outline-secondary" aria-label="Clear warehouse search">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="warehouses-table"></div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div class="modal fade" id="product-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="product-form" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="product-modal-title">New product</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="product-id">
+                <div class="mb-3">
+                    <label for="product-name" class="form-label">Product name</label>
+                    <input type="text" id="product-name" class="form-control" maxlength="100" required>
+                </div>
+                <div class="mb-3">
+                    <label for="product-category" class="form-label">Category</label>
+                    <select id="product-category" class="form-select" required></select>
+                </div>
+                <div class="mb-0">
+                    <label for="product-price" class="form-label">Unit price</label>
+                    <input type="number" id="product-price" class="form-control" min="0" step="0.01" required>
+                    <div class="form-text">Opening stock is added through a stock movement.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Save product
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="movement-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="movement-form" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold">New stock movement</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="movement-product" class="form-label">Product</label>
+                    <select id="movement-product" class="form-select" required></select>
+                    <div class="form-text" id="movement-stock-hint"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="movement-warehouse" class="form-label">Warehouse</label>
+                    <select id="movement-warehouse" class="form-select" required></select>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="movement-type" class="form-label">Type</label>
+                        <select id="movement-type" class="form-select" required>
+                            <option value="IN">IN - Receive stock</option>
+                            <option value="OUT">OUT - Issue stock</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="movement-quantity" class="form-label">Quantity</label>
+                        <input type="number" id="movement-quantity" class="form-control" min="1" step="1" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check2-circle me-1"></i>Post movement
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="warehouse-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="warehouse-form" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="warehouse-modal-title">New warehouse</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="warehouse-id">
+                <div class="mb-3">
+                    <label for="warehouse-name" class="form-label">Warehouse name</label>
+                    <input type="text" id="warehouse-name" class="form-control" maxlength="100" required>
+                </div>
+                <div class="mb-0">
+                    <label for="warehouse-location" class="form-label">Location</label>
+                    <input type="text" id="warehouse-location" class="form-control" maxlength="100" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>Save warehouse
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var API_BASE = "https://localhost:7284/api/Inventory";
+        var categories = [];
+        var warehouses = [];
+        var productsForSelect = [];
+        var productsTable = null;
+        var movementsTable = null;
+        var warehousesTable = null;
+        var productModal = new bootstrap.Modal(document.getElementById("product-modal"));
+        var movementModal = new bootstrap.Modal(document.getElementById("movement-modal"));
+        var warehouseModal = new bootstrap.Modal(document.getElementById("warehouse-modal"));
+
+        guardInventoryAccess();
+        loadReferences().then(function() {
+            initProductsTable();
+            initMovementsTable();
+            initWarehousesTable();
+        }).catch(function(err) {
+            showNotification(err.message || "Failed to load inventory data.", "danger");
+        });
+
+        document.getElementById("btn-new-product").addEventListener("click", function() {
+            openProductModal();
+        });
+        document.getElementById("btn-new-movement").addEventListener("click", function() {
+            openMovementModal();
+        });
+        document.getElementById("btn-new-warehouse").addEventListener("click", function() {
+            openWarehouseModal();
+        });
+
+        document.getElementById("product-form").addEventListener("submit", saveProduct);
+        document.getElementById("movement-form").addEventListener("submit", saveMovement);
+        document.getElementById("warehouse-form").addEventListener("submit", saveWarehouse);
+        document.getElementById("movement-product").addEventListener("change", updateStockHint);
+
+        wireSearch("product-search", "clear-product-search", function() {
+            if (productsTable) productsTable.setPage(1);
+        });
+        wireSearch("movement-search", "clear-movement-search", function() {
+            if (movementsTable) movementsTable.setPage(1);
+        });
+        wireSearch("warehouse-search", "clear-warehouse-search", applyWarehouseFilter);
+
+        function guardInventoryAccess() {
+            var role = sessionStorage.getItem("user_role");
+            if (role === "Customer") {
+                window.location.href = "/";
+            }
+        }
+
+        function loadReferences() {
+            return Promise.all([
+                requestJson("/categories"),
+                requestJson("/warehouses"),
+                loadProductsForSelect()
+            ]).then(function(results) {
+                categories = results[0] || [];
+                warehouses = results[1] || [];
+                productsForSelect = results[2] || [];
+                fillCategoryOptions();
+                fillWarehouseOptions();
+                fillProductOptions();
+            });
+        }
+
+        function loadProductsForSelect() {
+            return requestJson("/products?page=1&size=1000&search=").then(function(result) {
+                return result.data || [];
+            });
+        }
+
+        function initProductsTable() {
+            productsTable = new Tabulator("#products-table", {
+                ajaxURL: API_BASE + "/products",
+                ajaxConfig: { credentials: "include" },
+                ajaxParams: function() {
+                    return { search: document.getElementById("product-search").value.trim() };
+                },
+                ajaxError: handleAjaxError,
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 20, 50],
+                theme: "bootstrap5",
+                columns: [
+                    { title: "ID", field: "productId", width: 80 },
+                    { title: "Product", field: "productName", minWidth: 220 },
+                    { title: "Category", field: "categoryName", minWidth: 150 },
+                    {
+                        title: "Stock", field: "stockQty", width: 120, hozAlign: "right",
+                        formatter: function(cell) {
+                            var value = Number(cell.getValue() || 0);
+                            var badge = value <= 0 ? "text-bg-danger" : (value < 10 ? "text-bg-warning" : "text-bg-success");
+                            return "<span class=\"badge " + badge + "\">" + value + "</span>";
+                        }
+                    },
+                    { title: "Unit Price", field: "unitPrice", width: 140, hozAlign: "right", formatter: "money", formatterParams: { symbol: "$" } },
+                    { title: "Stock Value", field: "stockValue", width: 150, hozAlign: "right", formatter: "money", formatterParams: { symbol: "$" } },
+                    {
+                        title: "Actions", width: 190, headerSort: false, hozAlign: "center",
+                        formatter: function() {
+                            return `
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-success adjust-product-btn" title="Post stock movement"><i class="bi bi-arrow-left-right"></i></button>
+                                    <button type="button" class="btn btn-outline-primary edit-product-btn" title="Edit product"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="btn btn-outline-danger delete-product-btn" title="Delete product"><i class="bi bi-trash3"></i></button>
+                                </div>`;
+                        }
+                    }
+                ]
+            });
+
+            productsTable.on("cellClick", function(e, cell) {
+                var data = cell.getRow().getData();
+                if (e.target.closest(".adjust-product-btn")) {
+                    openMovementModal(data.productId);
+                }
+                if (e.target.closest(".edit-product-btn")) {
+                    openProductModal(data);
+                }
+                if (e.target.closest(".delete-product-btn")) {
+                    deleteProduct(data);
+                }
+            });
+        }
+
+        function initMovementsTable() {
+            movementsTable = new Tabulator("#movements-table", {
+                ajaxURL: API_BASE + "/movements",
+                ajaxConfig: { credentials: "include" },
+                ajaxParams: function() {
+                    return { search: document.getElementById("movement-search").value.trim() };
+                },
+                ajaxError: handleAjaxError,
+                layout: "fitColumns",
+                pagination: true,
+                paginationMode: "remote",
+                paginationSize: 10,
+                paginationSizeSelector: [10, 20, 50],
+                theme: "bootstrap5",
+                columns: [
+                    { title: "ID", field: "movementId", width: 80 },
+                    {
+                        title: "Date", field: "movementDate", width: 180,
+                        formatter: function(cell) {
+                            return formatDate(cell.getValue());
+                        }
+                    },
+                    {
+                        title: "Type", field: "movementType", width: 110,
+                        formatter: function(cell) {
+                            var value = cell.getValue();
+                            var badge = value === "IN" ? "text-bg-success" : "text-bg-danger";
+                            return "<span class=\"badge " + badge + "\">" + value + "</span>";
+                        }
+                    },
+                    { title: "Product", field: "productName", minWidth: 220 },
+                    { title: "Warehouse", field: "warehouseName", minWidth: 180 },
+                    { title: "Quantity", field: "quantity", width: 120, hozAlign: "right" },
+                    {
+                        title: "Source", field: "orderId", width: 130,
+                        formatter: function(cell) {
+                            var orderId = cell.getValue();
+                            return orderId ? "Order #" + orderId : "Manual";
+                        }
+                    },
+                    {
+                        title: "Actions", width: 100, headerSort: false, hozAlign: "center",
+                        formatter: function(cell) {
+                            return cell.getRow().getData().orderId
+                                ? "<span class=\"text-secondary small\">Locked</span>"
+                                : "<button type=\"button\" class=\"btn btn-sm btn-outline-danger delete-movement-btn\"><i class=\"bi bi-trash3\"></i></button>";
+                        }
+                    }
+                ]
+            });
+
+            movementsTable.on("cellClick", function(e, cell) {
+                if (e.target.closest(".delete-movement-btn")) {
+                    deleteMovement(cell.getRow().getData());
+                }
+            });
+        }
+
+        function initWarehousesTable() {
+            warehousesTable = new Tabulator("#warehouses-table", {
+                data: warehouses,
+                layout: "fitColumns",
+                pagination: true,
+                paginationSize: 10,
+                theme: "bootstrap5",
+                columns: [
+                    { title: "ID", field: "warehouseId", width: 100 },
+                    { title: "Warehouse", field: "warehouseName", minWidth: 240 },
+                    { title: "Location", field: "location", minWidth: 220 },
+                    {
+                        title: "Actions", width: 130, headerSort: false, hozAlign: "center",
+                        formatter: function() {
+                            return `
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-primary edit-warehouse-btn"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" class="btn btn-outline-danger delete-warehouse-btn"><i class="bi bi-trash3"></i></button>
+                                </div>`;
+                        }
+                    }
+                ]
+            });
+
+            warehousesTable.on("cellClick", function(e, cell) {
+                var data = cell.getRow().getData();
+                if (e.target.closest(".edit-warehouse-btn")) {
+                    openWarehouseModal(data);
+                }
+                if (e.target.closest(".delete-warehouse-btn")) {
+                    deleteWarehouse(data);
+                }
+            });
+        }
+
+        function openProductModal(product) {
+            document.getElementById("product-form").reset();
+            fillCategoryOptions();
+            document.getElementById("product-id").value = product ? product.productId : "";
+            document.getElementById("product-modal-title").textContent = product ? "Edit product #" + product.productId : "New product";
+            document.getElementById("product-name").value = product ? product.productName : "";
+            document.getElementById("product-category").value = product ? product.categoryId : "";
+            document.getElementById("product-price").value = product ? product.unitPrice : "";
+            productModal.show();
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            var productId = document.getElementById("product-id").value;
+            var payload = {
+                productName: document.getElementById("product-name").value.trim(),
+                categoryId: parseInt(document.getElementById("product-category").value, 10),
+                unitPrice: parseFloat(document.getElementById("product-price").value)
+            };
+            var path = productId ? "/products/" + productId : "/products";
+            var method = productId ? "PUT" : "POST";
+
+            requestJson(path, {
+                method: method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(function(result) {
+                productModal.hide();
+                showNotification(result.message || "Product saved.", "success");
+                refreshProducts();
+            }).catch(function(err) {
+                showNotification(err.message || "Product save failed.", "danger");
+            });
+        }
+
+        function openMovementModal(productId) {
+            document.getElementById("movement-form").reset();
+            fillProductOptions();
+            fillWarehouseOptions();
+            if (productId) {
+                document.getElementById("movement-product").value = productId;
+            }
+            updateStockHint();
+            movementModal.show();
+        }
+
+        function saveMovement(e) {
+            e.preventDefault();
+            var payload = {
+                productId: parseInt(document.getElementById("movement-product").value, 10),
+                warehouseId: parseInt(document.getElementById("movement-warehouse").value, 10),
+                movementType: document.getElementById("movement-type").value,
+                quantity: parseInt(document.getElementById("movement-quantity").value, 10)
+            };
+
+            requestJson("/movements", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(function(result) {
+                movementModal.hide();
+                showNotification(result.message || "Movement posted.", "success");
+                refreshProducts();
+                refreshMovements();
+            }).catch(function(err) {
+                showNotification(err.message || "Movement failed.", "danger");
+            });
+        }
+
+        function openWarehouseModal(warehouse) {
+            document.getElementById("warehouse-form").reset();
+            document.getElementById("warehouse-id").value = warehouse ? warehouse.warehouseId : "";
+            document.getElementById("warehouse-modal-title").textContent = warehouse ? "Edit warehouse #" + warehouse.warehouseId : "New warehouse";
+            document.getElementById("warehouse-name").value = warehouse ? warehouse.warehouseName : "";
+            document.getElementById("warehouse-location").value = warehouse ? warehouse.location : "";
+            warehouseModal.show();
+        }
+
+        function saveWarehouse(e) {
+            e.preventDefault();
+            var warehouseId = document.getElementById("warehouse-id").value;
+            var payload = {
+                warehouseName: document.getElementById("warehouse-name").value.trim(),
+                location: document.getElementById("warehouse-location").value.trim()
+            };
+            var path = warehouseId ? "/warehouses/" + warehouseId : "/warehouses";
+            var method = warehouseId ? "PUT" : "POST";
+
+            requestJson(path, {
+                method: method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(function(result) {
+                warehouseModal.hide();
+                showNotification(result.message || "Warehouse saved.", "success");
+                refreshWarehouses();
+            }).catch(function(err) {
+                showNotification(err.message || "Warehouse save failed.", "danger");
+            });
+        }
+
+        function deleteProduct(product) {
+            if (!confirm("Delete product #" + product.productId + "?")) return;
+            requestJson("/products/" + product.productId, { method: "DELETE" })
+                .then(function(result) {
+                    showNotification(result.message || "Product deleted.", "success");
+                    refreshProducts();
+                })
+                .catch(function(err) {
+                    showNotification(err.message || "Product delete failed.", "danger");
+                });
+        }
+
+        function deleteMovement(movement) {
+            if (!confirm("Delete stock movement #" + movement.movementId + "?")) return;
+            requestJson("/movements/" + movement.movementId, { method: "DELETE" })
+                .then(function(result) {
+                    showNotification(result.message || "Movement deleted.", "success");
+                    refreshProducts();
+                    refreshMovements();
+                })
+                .catch(function(err) {
+                    showNotification(err.message || "Movement delete failed.", "danger");
+                });
+        }
+
+        function deleteWarehouse(warehouse) {
+            if (!confirm("Delete warehouse #" + warehouse.warehouseId + "?")) return;
+            requestJson("/warehouses/" + warehouse.warehouseId, { method: "DELETE" })
+                .then(function(result) {
+                    showNotification(result.message || "Warehouse deleted.", "success");
+                    refreshWarehouses();
+                })
+                .catch(function(err) {
+                    showNotification(err.message || "Warehouse delete failed.", "danger");
+                });
+        }
+
+        function refreshProducts() {
+            if (productsTable) productsTable.setPage(productsTable.getPage());
+            loadProductsForSelect().then(function(products) {
+                productsForSelect = products;
+                fillProductOptions();
+            });
+        }
+
+        function refreshMovements() {
+            if (movementsTable) movementsTable.setPage(movementsTable.getPage());
+        }
+
+        function refreshWarehouses() {
+            requestJson("/warehouses").then(function(data) {
+                warehouses = data || [];
+                fillWarehouseOptions();
+                if (warehousesTable) warehousesTable.setData(warehouses);
+            });
+        }
+
+        function fillCategoryOptions() {
+            var select = document.getElementById("product-category");
+            select.innerHTML = "<option value=\"\">Select category</option>";
+            categories.forEach(function(category) {
+                select.insertAdjacentHTML("beforeend", "<option value=\"" + category.categoryId + "\">" + escapeHtml(category.categoryName) + "</option>");
+            });
+        }
+
+        function fillWarehouseOptions() {
+            var select = document.getElementById("movement-warehouse");
+            select.innerHTML = "<option value=\"\">Select warehouse</option>";
+            warehouses.forEach(function(warehouse) {
+                select.insertAdjacentHTML("beforeend", "<option value=\"" + warehouse.warehouseId + "\">[" + warehouse.warehouseId + "] " + escapeHtml(warehouse.warehouseName) + " - " + escapeHtml(warehouse.location) + "</option>");
+            });
+        }
+
+        function fillProductOptions() {
+            var select = document.getElementById("movement-product");
+            select.innerHTML = "<option value=\"\">Select product</option>";
+            productsForSelect.forEach(function(product) {
+                select.insertAdjacentHTML("beforeend", "<option value=\"" + product.productId + "\">[" + product.productId + "] " + escapeHtml(product.productName) + " - Stock: " + product.stockQty + "</option>");
+            });
+        }
+
+        function updateStockHint() {
+            var productId = parseInt(document.getElementById("movement-product").value || "0", 10);
+            var product = productsForSelect.find(function(item) { return item.productId === productId; });
+            document.getElementById("movement-stock-hint").textContent = product
+                ? "Current stock: " + product.stockQty + " units. Unit price: " + formatMoney(product.unitPrice)
+                : "";
+        }
+
+        function applyWarehouseFilter() {
+            if (!warehousesTable) return;
+            var query = document.getElementById("warehouse-search").value.trim().toLowerCase();
+            if (!query) {
+                warehousesTable.clearFilter();
+                return;
+            }
+            warehousesTable.setFilter(function(data) {
+                return String(data.warehouseId).includes(query)
+                    || String(data.warehouseName || "").toLowerCase().includes(query)
+                    || String(data.location || "").toLowerCase().includes(query);
+            });
+        }
+
+        function wireSearch(inputId, clearId, callback) {
+            var input = document.getElementById(inputId);
+            var timeout = null;
+            input.addEventListener("input", function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(callback, 350);
+            });
+            document.getElementById(clearId).addEventListener("click", function() {
+                input.value = "";
+                callback();
+            });
+        }
+
+        function requestJson(path, options) {
+            options = options || {};
+            return fetch(API_BASE + path, {
+                method: options.method || "GET",
+                headers: options.headers || {},
+                body: options.body,
+                credentials: "include"
+            }).then(function(response) {
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = "/Account/Login";
+                    return Promise.reject(new Error("Authentication required."));
+                }
+                return response.text().then(function(text) {
+                    var data = text ? JSON.parse(text) : {};
+                    if (!response.ok) {
+                        throw new Error(data.message || "Request failed.");
+                    }
+                    return data;
+                });
+            });
+        }
+
+        function handleAjaxError(xhr) {
+            if (xhr && (xhr.status === 401 || xhr.status === 403)) {
+                window.location.href = "/Account/Login";
+            }
+        }
+
+        function showNotification(message, type) {
+            type = type || "success";
+            var toastContainer = document.getElementById("toast-container");
+            var bgClass = type === "danger" ? "text-bg-danger" : "text-bg-success";
+            var icon = type === "danger" ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill";
+            var toast = document.createElement("div");
+            toast.className = "toast align-items-center border-0 show " + bgClass;
+            toast.setAttribute("role", "alert");
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body"><i class="bi ${icon} me-2"></i>${escapeHtml(message)}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>`;
+            toastContainer.appendChild(toast);
+            setTimeout(function() {
+                if (toast.parentElement) toast.remove();
+            }, 3200);
+        }
+
+        function formatDate(value) {
+            if (!value) return "";
+            var date = new Date(value);
+            if (Number.isNaN(date.getTime())) return value;
+            return date.toLocaleString();
+        }
+
+        function formatMoney(value) {
+            return Number(value || 0).toLocaleString("en-US", {
+                style: "currency",
+                currency: "USD"
+            });
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? "" : value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    });
+</script>
+
+<style>
+    .inventory-page {
+        background: #f6f8fb;
+        min-height: calc(100vh - 140px);
+    }
+
+    .table-shell {
+        overflow: hidden;
+    }
+
+    .table-search {
+        max-width: 420px;
+    }
+
+    .tabulator {
+        border: none !important;
+    }
+
+    .tabulator .tabulator-header {
+        background: #f8f9fa !important;
+        color: #495057 !important;
+        font-weight: 600;
+    }
+
+    .toast-container {
+        z-index: 1080;
+    }
+</style>

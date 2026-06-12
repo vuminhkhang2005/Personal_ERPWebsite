@@ -7,10 +7,10 @@
         <h1 class="display-3 fw-bold mb-3 animate__animated animate__fadeInDown">Welcome to ERP Website</h1>
         <p class="lead mb-4 animate__animated animate__fadeInUp animate__delay-1s">Efficient management of your business operations in one place.</p>
         <div class="d-flex justify-content-center gap-3 animate__animated animate__fadeInUp animate__delay-1s">
-            <a asp-controller="SalesOrder" asp-action="Index" class="btn btn-light btn-lg px-4 rounded-pill shadow-sm fw-bold">
+            <a asp-controller="Order" asp-action="Index" class="btn btn-light btn-lg px-4 rounded-pill shadow-sm fw-bold">
                 <i class="bi bi-cart-plus me-2"></i>New Order
             </a>
-            <a asp-controller="Customer" asp-action="Index" class="btn btn-outline-light btn-lg px-4 rounded-pill fw-bold">
+            <a asp-controller="Customer" asp-action="Index" id="dashboard-add-customer" class="btn btn-outline-light btn-lg px-4 rounded-pill fw-bold">
                 <i class="bi bi-person-plus me-2"></i>Add Customer
             </a>
         </div>
@@ -20,7 +20,7 @@
 <div class="container">
     <div class="row g-4 justify-content-center">
         <!-- Customers Card -->
-        <div class="col-md-5 col-lg-4">
+        <div class="col-md-5 col-lg-4" id="dashboard-customers-card">
             <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
                 <div class="card-body p-4 text-center d-flex flex-column">
                     <div class="icon-box mb-3 mx-auto rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; min-height: 80px;">
@@ -55,25 +55,38 @@
             </div>
         </div>
 
-        <!-- Warehouse Management Card (Coming Soon) -->
-        <div class="col-md-5 col-lg-4">
-            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover opacity-75" style="background-color: #f8f9fa;">
+        <!-- Inventory Card -->
+        <div class="col-md-5 col-lg-4" id="dashboard-inventory-card">
+            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
                 <div class="card-body p-4 text-center d-flex flex-column">
                     <div class="icon-box mb-3 mx-auto rounded-circle bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; min-height: 80px;">
                         <i class="bi bi-boxes fs-1"></i>
                     </div>
                     <h3 class="fw-bold mb-3" style="min-height: 3.5rem; display: flex; align-items: center; justify-content: center;">Inventory</h3>
-                    <p class="text-muted mb-4">Coming soon: Manage warehouse operations, track stock-in and stock-out movements.</p>
+                    <p class="text-muted mb-4">Manage products, warehouses, and stock-in or stock-out movements.</p>
                     <div class="mt-auto">
-                        <button class="btn btn-outline-info w-100 rounded-pill py-2 fw-bold disabled">
-                            Coming Soon
-                        </button>
+                        <a asp-controller="Inventory" asp-action="Index" class="btn btn-info w-100 rounded-pill py-2 fw-bold text-white">
+                            Go to Inventory <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if (sessionStorage.getItem("user_role") === "Customer") {
+            var customerCard = document.getElementById("dashboard-customers-card");
+            var addCustomer = document.getElementById("dashboard-add-customer");
+            var inventoryCard = document.getElementById("dashboard-inventory-card");
+            if (customerCard) customerCard.classList.add("d-none");
+            if (addCustomer) addCustomer.classList.add("d-none");
+            if (inventoryCard) inventoryCard.classList.add("d-none");
+        }
+    });
+</script>
 
 <style>
     .card-hover {

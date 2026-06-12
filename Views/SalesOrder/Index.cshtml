@@ -5,7 +5,7 @@
 <link href="https://unpkg.com/tabulator-tables@5.5.0/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
 <script type="text/javascript" src="https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js"></script>
 
-<div class="container-fluid mt-5 px-4">
+<div class="container-fluid mt-5 px-4 pb-5">
     <div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050;"></div>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -93,44 +93,68 @@
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         
+        var userRole = sessionStorage.getItem('user_role');
+        var isAdmin = (userRole === 'Admin');
+        var isCustomer = (userRole === 'Customer');
+
+        // Hide "Create Order" button for Customer roles (they use the Place Order catalog)
+        if (isCustomer) {
+            var addBtn = document.getElementById("add-row-btn");
+            if (addBtn) addBtn.style.display = 'none';
+        }
+
         var customersList = [];
         var productsList = [];
         var table = null;
 
-        // Load both dropdown lists from the API asynchronously before initializing the view
-        Promise.all([
-            fetch('https://localhost:7284/api/SalesOrder/customers-dropdown').then(res => res.json()),
-            fetch('https://localhost:7284/api/OrderDetail/products-dropdown').then(res => res.json())
-        ]).then(([customers, products]) => {
-            // Map Customer list to expected { value, label } format
-            customersList = customers.map(c => ({
-                value: c.customerId,
-                label: `[${c.customerId}] ${c.customerName}`
-            }));
-
-            // Map Product list to expected { value, label, stockQty, unitPrice } format
-            productsList = products.map(p => ({
-                value: p.productId,
-                label: `[${p.productId}] ${p.productName} - $${p.unitPrice} (Stock: ${p.stockQty})`,
-                stockQty: p.stockQty,
-                unitPrice: p.unitPrice
-            }));
-
-            // Populate customer dropdown in the form
-            var customerSelect = document.getElementById('edit-customer');
-            customerSelect.innerHTML = '';
-            customersList.forEach(c => {
-                var opt = document.createElement('option');
-                opt.value = c.value;
-                opt.innerHTML = c.label;
-                customerSelect.appendChild(opt);
-            });
-
-            // Initialize main sales order table
+        // Customers cannot access customers-dropdown and do not need editor data.
+        if (isCustomer) {
             initializeMainTable();
-        }).catch(err => {
-            showNotification("Error loading master data from API!", "danger");
-        });
+        } else {
+            Promise.all([
+                fetch('https://localhost:7284/api/SalesOrder/customers-dropdown', { credentials: 'include' }).then(res => {
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/Account/Login';
+                        return;
+                    }
+                    return res.json();
+                }),
+                fetch('https://localhost:7284/api/OrderDetail/products-dropdown', { credentials: 'include' }).then(res => {
+                    if (res.status === 401 || res.status === 403) {
+                        window.location.href = '/Account/Login';
+                        return;
+                    }
+                    return res.json();
+                })
+            ]).then(([customers, products]) => {
+                if (!customers) return;
+                customersList = customers.map(c => ({
+                    value: c.customerId,
+                    label: `[${c.customerId}] ${c.customerName}`
+                }));
+
+                productsList = products.map(p => ({
+                    value: p.productId,
+                    label: `[${p.productId}] ${p.productName} - $${p.unitPrice} (Stock: ${p.stockQty})`,
+                    stockQty: p.stockQty,
+                    unitPrice: p.unitPrice
+                }));
+
+                // Populate customer dropdown in form
+                var customerSelect = document.getElementById('edit-customer');
+                customerSelect.innerHTML = '';
+                customersList.forEach(c => {
+                    var opt = document.createElement('option');
+                    opt.value = c.value;
+                    opt.innerHTML = c.label;
+                    customerSelect.appendChild(opt);
+                });
+
+                initializeMainTable();
+            }).catch(err => {
+                showNotification("Error loading master data from API!", "danger");
+            });
+        }
 
         function showNotification(message, type = "success") {
             var toastContainer = document.getElementById("toast-container");
@@ -152,8 +176,50 @@
         }
 
         function initializeMainTable() {
+            var columnsConfig = [
+                { title: "Order ID", field: "orderId", width: 100 },
+                { 
+                    title: "Customer", field: "customerId", minWidth: 250,
+                    formatter: function(cell) {
+                        var val = cell.getValue();
+                        var row = cell.getRow().getData();
+                        var customerName = row.customer?.customerName || row.customerName || "";
+                        return `<b>[${val}]</b> ${customerName}`;
+                    }
+                },
+                { title: "Order Date", field: "orderDate", width: 180 },
+                { 
+                    title: "Status", field: "status", width: 150,
+                    formatter: function(cell){
+                        var val = cell.getValue();
+                        var color = val == "Completed" ? "success" : (val == "Rejected" ? "danger" : "warning");
+                        return `<span class="badge bg-${color}">${val}</span>`;
+                    }
+                },
+                { title: "Total Amount", field: "totalAmount", width: 150, formatter: "money", formatterParams: { symbol: "$" } }
+            ];
+
+            // Only Admin gets the action column containing the delete button
+            if (isAdmin) {
+                columnsConfig.push({ 
+                    title: "Actions", 
+                    formatter: function() {
+                        return `<button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash3-fill"></i></button>`;
+                    }, 
+                    width: 100, hozAlign: "center", headerSort: false, frozen: true
+                });
+            }
+
             table = new Tabulator("#sales-order-table", {
                 ajaxURL: "https://localhost:7284/api/SalesOrder",
+                ajaxConfig: {
+                    credentials: "include"
+                },
+                ajaxError: function(xhr, textStatus, errorThrown){
+                    if (xhr.status === 401 || xhr.status === 403) {
+                        window.location.href = '/Account/Login';
+                    }
+                },
                 ajaxParams: function(){
                     return { search: document.getElementById("global-search").value.trim() };
                 },
@@ -162,43 +228,24 @@
                 paginationMode: "remote",
                 paginationSize: 10,
                 theme: "bootstrap5",
-                columns: [
-                    { title: "Order ID", field: "orderId", width: 100 },
-                    { 
-                        title: "Customer", field: "customerId", minWidth: 250,
-                        formatter: function(cell) {
-                            var val = cell.getValue();
-                            var row = cell.getRow().getData();
-                            var customerName = row.customer?.customerName || row.customerName || "";
-                            return `<b>[${val}]</b> ${customerName}`;
-                        }
-                    },
-                    { title: "Order Date", field: "orderDate", width: 180 },
-                    { 
-                        title: "Status", field: "status", width: 150,
-                        formatter: function(cell){
-                            var val = cell.getValue();
-                            var color = val == "Completed" ? "success" : (val == "Rejected" ? "danger" : "warning");
-                            return `<span class="badge bg-${color}">${val}</span>`;
-                        }
-                    },
-                    { title: "Total Amount", field: "totalAmount", width: 150, formatter: "money", formatterParams: { symbol: "$" } },
-                    { 
-                        title: "Actions", 
-                        formatter: function() {
-                            return `<button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash3-fill"></i></button>`;
-                        }, 
-                        width: 100, hozAlign: "center", headerSort: false, frozen: true
-                    }
-                ]
+                columns: columnsConfig
             });
 
+            // Delete order handler
             table.on("cellClick", function(e, cell){
+                if (!isAdmin) return;
                 if(e.target.closest('.delete-btn')) {
                     if(confirm('Delete this order and all its details?')) {
                         var data = cell.getRow().getData();
-                        fetch(`https://localhost:7284/api/SalesOrder/${data.orderId}`, { method: 'DELETE' })
+                        fetch(`https://localhost:7284/api/SalesOrder/${data.orderId}`, {
+                            method: 'DELETE',
+                            credentials: 'include'
+                        })
                         .then(res => {
+                            if (res.status === 401 || res.status === 403) {
+                                window.location.href = '/Account/Login';
+                                return;
+                            }
                             return res.json().then(result => {
                                 if (res.ok && result.success) {
                                     showNotification("Order deleted successfully!");
@@ -214,13 +261,14 @@
                 }
             });
 
+            // Row click editor open (Not for Customers)
             table.on("rowClick", function(e, row){
+                if (isCustomer) return; // Customer cannot edit orders
                 if(e.target.closest('button')) return;
                 openEditor(row.getData());
             });
         }
 
-        // Toggle Views
         var mainSection = document.getElementById('main-list-section');
         var editSection = document.getElementById('edit-order-section');
         
@@ -228,11 +276,11 @@
         var currentOrderId = 0;
 
         function openEditor(orderData) {
+            if (isCustomer) return;
             mainSection.classList.add('d-none');
             editSection.classList.remove('d-none');
             
             if (!orderData) {
-                // Create Mode
                 currentOrderId = 0;
                 document.getElementById('edit-order-title').innerText = "(New)";
                 document.getElementById('edit-customer').value = customersList.length > 0 ? customersList[0].value : "";
@@ -240,7 +288,6 @@
                 document.getElementById('edit-date').value = "Auto-generated upon save";
                 initDetailTable(0);
             } else {
-                // Edit Mode
                 currentOrderId = orderData.orderId;
                 document.getElementById('edit-order-title').innerText = `#${orderData.orderId}`;
                 document.getElementById('edit-customer').value = orderData.customerId;
@@ -251,13 +298,23 @@
         }
 
         function initDetailTable(orderId) {
+            var ajaxUrl = orderId == 0 ? "" : `https://localhost:7284/api/OrderDetail?orderId=${orderId}`;
+
             if(detailTable != null) {
-                detailTable.setData(orderId == 0 ? [] : `https://localhost:7284/api/OrderDetail?orderId=${orderId}`);
+                detailTable.setData(orderId == 0 ? [] : ajaxUrl);
                 return;
             }
 
             detailTable = new Tabulator("#order-detail-table", {
-                ajaxURL: orderId == 0 ? "" : `https://localhost:7284/api/OrderDetail?orderId=${orderId}`,
+                ajaxURL: orderId == 0 ? "" : ajaxUrl,
+                ajaxConfig: {
+                    credentials: "include"
+                },
+                ajaxError: function(xhr, textStatus, errorThrown){
+                    if (xhr.status === 401 || xhr.status === 403) {
+                        window.location.href = '/Account/Login';
+                    }
+                },
                 data: orderId == 0 ? [] : null,
                 layout: "fitColumns", 
                 columns: [
@@ -309,10 +366,8 @@
                 if (cell.getField() === "quantity") {
                     cell.getRow().update({ total: rowData.unitPrice * rowData.quantity });
                 }
-                // Kiểm tra lại toàn bộ bảng để quyết định status
                 if (checkBackorderRequirement()) {
                     var currentStatus = document.getElementById('edit-status').value;
-                    // Nếu đang thiếu hàng, chỉ ép về Backorder nếu status hiện tại KHÔNG PHẢI là Rejected
                     if (currentStatus !== "Rejected") {
                         showNotification("Stock insufficient for some items! Status forced to Backorder.", "danger");
                         document.getElementById('edit-status').value = "Backorder";
@@ -322,9 +377,6 @@
 
             detailTable.on("rowDeleted", function(row){
                 if (!checkBackorderRequirement()) {
-                    // Nếu sau khi xóa dòng mà không còn dòng nào thiếu hàng, 
-                    // ta có thể cho phép đổi status, nhưng không tự ý đổi về Pending 
-                    // để tránh làm phiền user. Chỉ thông báo là đã đủ hàng.
                     showNotification("All items now have sufficient stock.", "success");
                 }
             });
@@ -349,16 +401,14 @@
             return needsBackorder;
         }
 
-        // Chặn không cho user đổi status thủ công nếu đang thiếu hàng
         document.getElementById('edit-status').addEventListener('change', function(e) {
-            // Nếu thiếu hàng, chỉ cho phép chọn Backorder hoặc Rejected
             if (checkBackorderRequirement() && this.value !== "Backorder" && this.value !== "Rejected") {
                 showNotification("Insufficient stock! Status must be Backorder or Rejected.", "danger");
                 this.value = "Backorder";
             }
         });
 
-        // Add Create Order
+        // Add Create Order Button
         document.getElementById("add-row-btn").addEventListener("click", function(){
             openEditor(null);
         });
@@ -368,7 +418,7 @@
             detailTable.addRow({ productId: "", quantity: 1, unitPrice: 0, total: 0 });
         });
 
-        // Cancel
+        // Cancel Edit
         document.getElementById("btn-cancel").addEventListener("click", function(){
             editSection.classList.add('d-none');
             mainSection.classList.remove('d-none');
@@ -396,16 +446,22 @@
             fetch('https://localhost:7284/api/SalesOrder/full-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                credentials: 'include'
             })
-            .then(res => res.json())
             .then(res => {
+                if (res.status === 401 || res.status === 403) {
+                    window.location.href = '/Account/Login';
+                    return;
+                }
+                return res.json();
+            })
+            .then(res => {
+                if (!res) return;
                 if (res.success) {
                     showNotification("Order saved successfully!");
-                    // Close editor and show main list
                     editSection.classList.add('d-none');
                     mainSection.classList.remove('d-none');
-                    // Reload main table
                     table.setPage(table.getPage());
                 } else {
                     showNotification("Error saving order: " + (res.message || "Unknown error"), "danger");
